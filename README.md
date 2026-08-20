@@ -426,3 +426,4 @@ pytest --tb=no -q
 
 MIT License — 自由使用、修改、分发。
 
+网站相关密码：手册查看或配置
