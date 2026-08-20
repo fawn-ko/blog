@@ -1,0 +1,40 @@
+# ===========================================================================
+# 本地开发依赖(无需 MySQL/Redis) — Anime Blog
+# 使用 SQLite + fakeredis,适合无 Docker/MySQL/Redis 的环境
+# 安装: pip install -r requirements-local.txt
+# 更新日期: 2026-08-10 全量升级到最新稳定版
+# ===========================================================================
+
+# ---------- Web 框架 ----------
+fastapi
+uvicorn[standard]
+python-multipart
+
+# ---------- 数据库(SQLite 开发模式) ----------
+sqlalchemy[asyncio]
+aiosqlite
+alembic
+
+# ---------- Redis(fakeredis 开发模式) ----------
+fakeredis
+
+# ---------- 认证与安全 ----------
+# 【迁移说明】python-jose → PyJWT, passlib → 直接使用 bcrypt(不再依赖 passlib)
+pyjwt
+bcrypt>=4.0,<5.0               # 4.x 稳定版(直接调用,不经过 passlib)
+
+# ---------- 数据校验 ----------
+pydantic>=2.0
+pydantic-settings
+email-validator
+
+# ---------- 工具库 ----------
+python-dotenv
+pillow
+python-slugify
+markdown
+bleach
+httpx                    # 异步 HTTP 客户端(AI 审计调用外部 API)
+
+# ---------- 日志 ----------
+loguru

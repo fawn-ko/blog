@@ -1,0 +1,233 @@
+# ===========================================================================
+# Anime Blog 生产环境 Docker Compose 编排
+# 包含: MySQL主从 + Redis哨兵 + FastAPI多实例 + Nginx负载均衡
+# 启动: docker compose -f docker-compose.prod.yml up -d
+#
+# 版本说明:
+#   - MySQL 8.4 LTS(长期支持版,默认使用 caching_sha2_password,无需指定插件)
+#   - Redis 7.4-alpine(稳定版)
+#   - Nginx 1.27-alpine(主线稳定版)
+# ===========================================================================
+
+services:
+  # -------------------- MySQL 主库(写) --------------------
+  mysql-master:
+    image: mysql:8.4
+    container_name: blog-mysql-master
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_master_data:/var/lib/mysql
+      - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+      - ./mysql/master.cnf:/etc/mysql/conf.d/replica.cnf
+      - ./mysql/init:/docker-entrypoint-initdb.d
+      - ./backups:/backups
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - blog-network
+
+  # -------------------- MySQL 从库(读 + 灾备) --------------------
+  mysql-slave:
+    image: mysql:8.4
+    container_name: blog-mysql-slave
+    restart: always
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      TZ: Asia/Shanghai
+    volumes:
+      - mysql_slave_data:/var/lib/mysql
+      - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf
+      - ./mysql/slave.cnf:/etc/mysql/conf.d/replica.cnf
+    depends_on:
+      mysql-master:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+    networks:
+      - blog-network
+
+  # -------------------- Redis 主节点 --------------------
+  redis:
+    image: redis:7.4-alpine
+    container_name: blog-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - blog-network
+
+  # -------------------- Redis 从节点(读副本 + 灾备) --------------------
+  # 取消注释启用主从复制,配合 Sentinel 实现高可用
+  # redis-slave:
+  #   image: redis:7.4-alpine
+  #   container_name: blog-redis-slave
+  #   restart: always
+  #   volumes:
+  #     - redis_slave_data:/data
+  #     - ./redis/redis.conf:/usr/local/etc/redis/redis.conf
+  #   command: redis-server /usr/local/etc/redis/redis.conf --replicaof redis 6379
+  #   depends_on:
+  #     redis:
+  #       condition: service_healthy
+  #   networks:
+  #     - blog-network
+
+  # -------------------- Redis Sentinel(哨兵,3节点高可用) --------------------
+  # 取消注释启用哨兵集群,主节点宕机自动切换到从节点
+  # 需配合 redis-slave 一起启用,并修改 sentinel.conf 中的 master IP
+  # redis-sentinel-1:
+  #   image: redis:7.4-alpine
+  #   container_name: blog-sentinel-1
+  #   restart: always
+  #   volumes:
+  #     - ./redis/sentinel.conf:/etc/redis/sentinel.conf
+  #   command: redis-sentinel /etc/redis/sentinel.conf
+  #   depends_on:
+  #     - redis
+  #   networks:
+  #     - blog-network
+  #
+  # redis-sentinel-2:
+  #   image: redis:7.4-alpine
+  #   container_name: blog-sentinel-2
+  #   restart: always
+  #   volumes:
+  #     - ./redis/sentinel.conf:/etc/redis/sentinel.conf
+  #   command: redis-sentinel /etc/redis/sentinel.conf
+  #   depends_on:
+  #     - redis
+  #   networks:
+  #     - blog-network
+  #
+  # redis-sentinel-3:
+  #   image: redis:7.4-alpine
+  #   container_name: blog-sentinel-3
+  #   restart: always
+  #   volumes:
+  #     - ./redis/sentinel.conf:/etc/redis/sentinel.conf
+  #   command: redis-sentinel /etc/redis/sentinel.conf
+  #   depends_on:
+  #     - redis
+  #   networks:
+  #     - blog-network
+
+  # -------------------- FastAPI 实例 1 --------------------
+  backend-1:
+    build: ./backend
+    container_name: blog-backend-1
+    restart: always
+    env_file: .env
+    environment:
+      - MYSQL_HOST=mysql-master
+      - MYSQL_SLAVE_HOST=mysql-slave
+      - REDIS_HOST=redis
+      - APP_ENV=production
+      - APP_DEBUG=false
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      mysql-master:
+        condition: service_healthy
+      mysql-slave:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+    networks:
+      - blog-network
+
+  # -------------------- FastAPI 实例 2(冗余) --------------------
+  backend-2:
+    build: ./backend
+    container_name: blog-backend-2
+    restart: always
+    env_file: .env
+    environment:
+      - MYSQL_HOST=mysql-master
+      - MYSQL_SLAVE_HOST=mysql-slave
+      - REDIS_HOST=redis
+      - APP_ENV=production
+      - APP_DEBUG=false
+    volumes:
+      - uploads:/app/uploads
+    depends_on:
+      mysql-master:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers 4
+    networks:
+      - blog-network
+
+  # -------------------- 前端静态资源 --------------------
+  frontend:
+    build: ./frontend
+    container_name: blog-frontend
+    restart: always
+    networks:
+      - blog-network
+
+  # -------------------- Nginx 负载均衡 + 反向代理 --------------------
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: blog-nginx
+    restart: always
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - frontend_build:/usr/share/nginx/html
+      - uploads:/usr/share/nginx/uploads
+      - ./nginx/logs:/var/log/nginx
+      - ./nginx/ssl:/etc/nginx/ssl
+    depends_on:
+      - backend-1
+      - backend-2
+      - frontend
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - blog-network
+
+volumes:
+  mysql_master_data:
+  mysql_slave_data:
+  redis_data:
+  redis_slave_data:                    # Redis 从节点数据(启用主从时使用)
+  uploads:
+  frontend_build:
+
+networks:
+  blog-network:
+    driver: bridge

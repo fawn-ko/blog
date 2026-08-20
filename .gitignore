@@ -1,0 +1,109 @@
+# ========== 环境变量(含密钥,不可提交) ==========
+.env
+.env.local
+.env.*.local
+.env.production
+.env.staging
+backend/.env
+frontend/.env
+frontend/.env.local
+frontend/.env.production
+
+# ========== Python ==========
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+*.egg-info/
+dist/
+build/
+.venv/
+venv/
+env/
+*.egg
+.pytest_cache/
+
+# ========== Node.js ==========
+node_modules/
+frontend/dist/
+frontend/.vite/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ========== 数据库文件(开发环境,不可提交) ==========
+*.db
+*.sqlite
+*.sqlite3
+*.db-shm
+*.db-wal
+backend/dev.db
+backend/data/
+data/
+*.sqlite-journal
+
+# ========== 本地调试产物(不可提交) ==========
+test-screenshots/
+screenshots/
+.nyc_output/
+
+# ========== IDE ==========
+.vscode/
+.idea/
+*.swp
+*.swo
+.trae/
+
+# ========== 系统文件 ==========
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# ========== 运行时数据 ==========
+backups/
+backups/**
+uploads/
+uploads/**
+nginx/logs/
+nginx/ssl/
+nginx/ssl/**
+mysql/data/
+*.sql.gz
+*.sql
+*.dump
+
+# ========== Docker ==========
+.docker/
+
+# ========== 测试覆盖率 ==========
+htmlcov/
+.coverage
+.coverage.*
+coverage.xml
+
+# ========== 杂项 ==========
+*.bak
+*.tmp
+*.orig
+*.rej
+.cache/
+.parcel-cache/
+.turbo/
+*.tsbuildinfo
+
+# ========== 日志文件 ==========
+logs/
+logs/*.log
+*.log.*
+
+# ========== 密钥/证书(绝不可提交) ==========
+*.pem
+*.key
+*.crt
+*.p12
+*.pfx
+secrets/
+.envrc

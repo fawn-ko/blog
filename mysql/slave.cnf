@@ -1,0 +1,38 @@
+# ===========================================================================
+# MySQL 从库复制配置(生产环境)
+# 文件路径: /etc/mysql/conf.d/replica.cnf
+# 适配版本: MySQL 8.4 LTS
+#
+# MySQL 8.0.26+ 弃用了 slave_* 命名,改用 replica_*:
+#   - log_slave_updates    → log_replica_updates
+#   - slave_parallel_workers → replica_parallel_workers
+#   - slave_parallel_type  → replica_parallel_type
+# 旧名在 8.4 仍可用(仅产生警告),这里使用新名避免警告
+# ===========================================================================
+
+[mysqld]
+# ---------- 从库标识 ----------
+server-id       = 2                       # 唯一ID(从库为2,不能与主库重复)
+log_bin         = mysql-bin               # 从库也开 binlog(便于链式复制/灾备)
+binlog_format   = ROW
+relay_log       = mysql-relay-bin         # 中继日志
+log_replica_updates = 1                   # 从库更新也写入 binlog(MySQL 8.4 新命名)
+
+# ---------- 只读模式 ----------
+read_only       = 1                       # 从库只读(防止误写)
+super_read_only = 1                       # 管理员也只读
+
+# ---------- 复制设置 ----------
+replicate_do_db = anime_blog              # 只复制博客数据库
+
+# ---------- GTID ----------
+gtid_mode       = ON
+enforce_gtid_consistency = ON
+
+# ---------- 半同步从库 ----------
+# plugin_load = "rpl_semi_sync_slave=semisync_slave.so"
+# rpl_semi_sync_slave_enabled = 1
+
+# ---------- 并行复制(多线程回放) ----------
+replica_parallel_workers = 4              # 并行回放线程数(MySQL 8.4 新命名)
+replica_parallel_type    = LOGICAL_CLOCK  # 基于逻辑时钟的并行

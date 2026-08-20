@@ -1,0 +1,42 @@
+{
+  "name": "hello-widget",
+  "display_name": "问候小部件",
+  "version": "1.0.0",
+  "description": "示例插件: 在仪表盘显示一个可配置称呼的问候卡片,演示插件系统的完整接入流程。",
+  "author": "Anime Blog Team",
+  "homepage": "https://github.com/anime-blog/hello-widget",
+  "entry_point": "frontend/index.tsx",
+  "backend_entry": null,
+  "widget_slots": ["dashboard"],
+  "permissions": [],
+  "config_schema": {
+    "name": {
+      "type": "string",
+      "label": "称呼",
+      "description": "在问候语中显示的称呼(如 站长/管理员)",
+      "default": "站长"
+    },
+    "show_time": {
+      "type": "boolean",
+      "label": "显示当前时间",
+      "description": "在问候卡片中实时显示当前时间",
+      "default": true
+    },
+    "greeting_style": {
+      "type": "enum",
+      "label": "问候风格",
+      "description": "选择问候语的语气",
+      "default": "casual",
+      "options": [
+        { "value": "casual", "label": "轻松" },
+        { "value": "formal", "label": "正式" },
+        { "value": "anime", "label": "二次元" }
+      ]
+    }
+  },
+  "default_config": {
+    "name": "站长",
+    "show_time": true,
+    "greeting_style": "casual"
+  }
+}

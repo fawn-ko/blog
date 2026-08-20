@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100">
+  <!-- 樱花 favicon -->
+  <g transform="translate(50,50)">
+    <!-- 5片花瓣 -->
+    <g fill="#ec4889">
+      <ellipse cx="0" cy="-25" rx="14" ry="22"/>
+      <ellipse cx="0" cy="-25" rx="14" ry="22" transform="rotate(72)"/>
+      <ellipse cx="0" cy="-25" rx="14" ry="22" transform="rotate(144)"/>
+      <ellipse cx="0" cy="-25" rx="14" ry="22" transform="rotate(216)"/>
+      <ellipse cx="0" cy="-25" rx="14" ry="22" transform="rotate(288)"/>
+    </g>
+    <!-- 花蕊 -->
+    <circle r="8" fill="#fde047"/>
+    <circle r="4" fill="#f59e0b"/>
+  </g>
+</svg>

@@ -1,0 +1,132 @@
+# ===========================================================================
+# Anime Blog 开发环境 Docker Compose 编排
+# 包含: MySQL + Redis + FastAPI后端 + 前端构建 + Nginx 反向代理
+# 启动: docker compose up -d
+#
+# 版本说明:
+#   - 不再使用 version 字段(Compose v2 已废弃,自动识别)
+#   - MySQL 8.4 LTS(长期支持版,2024年发布,支持到2032年)
+#   - Redis 7.4-alpine(稳定版,支持到2027年)
+#   - Nginx 1.27-alpine(主线稳定版)
+# ===========================================================================
+
+services:
+  # -------------------- MySQL 数据库 --------------------
+  mysql:
+    image: mysql:8.4
+    container_name: blog-mysql
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE}
+      MYSQL_USER: ${MYSQL_USER}
+      MYSQL_PASSWORD: ${MYSQL_PASSWORD}
+      TZ: Asia/Shanghai
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql                 # 数据持久化
+      - ./mysql/my.cnf:/etc/mysql/conf.d/my.cnf   # 自定义配置
+      - ./mysql/init:/docker-entrypoint-initdb.d  # 初始化脚本(仅首次)
+      - ./backups:/backups                        # 挂载备份目录
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 30s                           # MySQL 首次启动慢,给足预热时间
+    networks:
+      - blog-network
+
+  # -------------------- Redis 缓存 --------------------
+  redis:
+    image: redis:7.4-alpine
+    container_name: blog-redis
+    restart: unless-stopped
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+      - ./redis/redis.conf:/usr/local/etc/redis/redis.conf
+    command: redis-server /usr/local/etc/redis/redis.conf
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - blog-network
+
+  # -------------------- FastAPI 后端 --------------------
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: blog-backend
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      - MYSQL_HOST=mysql
+      - REDIS_HOST=redis
+    ports:
+      - "8000:8000"
+    volumes:
+      - ./backend:/app                  # 开发模式热重载
+      - uploads:/app/uploads
+    depends_on:
+      mysql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    command: uvicorn app.main:app --host 0.0.0.0 --port 8000 --reload
+    networks:
+      - blog-network
+
+  # -------------------- 前端构建(生产模式) --------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_BASE_URL=/api
+    container_name: blog-frontend
+    restart: unless-stopped
+    networks:
+      - blog-network
+
+  # -------------------- Nginx 反向代理 --------------------
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: blog-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./nginx/nginx.conf:/etc/nginx/nginx.conf
+      - ./nginx/conf.d:/etc/nginx/conf.d
+      - frontend_build:/usr/share/nginx/html   # 前端构建产物
+      - uploads:/usr/share/nginx/uploads       # 上传文件
+      - ./nginx/logs:/var/log/nginx
+    depends_on:
+      - backend
+      - frontend
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - blog-network
+
+# -------------------- 数据卷 --------------------
+volumes:
+  mysql_data:
+  redis_data:
+  uploads:
+  frontend_build:
+
+# -------------------- 网络 --------------------
+networks:
+  blog-network:
+    driver: bridge

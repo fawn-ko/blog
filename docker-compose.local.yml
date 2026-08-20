@@ -1,0 +1,83 @@
+# ===========================================================================
+# Anime Blog 本地 Docker 验证栈(Windows Docker Desktop 友好)
+# 特点: 单后端 + SQLite + fakeredis,不启 MySQL/Redis 真实实例
+# 用途: 快速验证全栈功能,不可用于生产环境!
+#
+# 启动:
+#   copy .env.local.example .env.local
+#   docker compose -f docker-compose.local.yml --env-file .env.local up -d
+#
+# 访问: http://localhost
+# ===========================================================================
+
+services:
+  # -------------------- FastAPI 后端(SQLite + fakeredis) --------------------
+  backend:
+    build: ./backend
+    container_name: blog-local-backend
+    restart: unless-stopped
+    env_file: .env.local
+    environment:
+      - APP_ENV=development
+      - APP_DEBUG=true
+      - DATABASE_URL=sqlite+aiosqlite:///./data/dev.db
+      - USE_FAKE_REDIS=true
+      - AUTO_CREATE_TABLES=true
+    volumes:
+      - backend_data:/app/data           # SQLite 数据文件持久化
+      - uploads:/app/uploads
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health')"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s                  # 启动等待时间(首次建表)
+    networks:
+      - blog-local
+
+  # -------------------- 前端构建(生产模式) --------------------
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        - VITE_API_BASE_URL=/api
+    container_name: blog-local-frontend
+    networks:
+      - blog-local
+
+  # -------------------- Nginx 反向代理(单后端,简化配置) --------------------
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: blog-local-nginx
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - ./nginx/nginx.local.conf:/etc/nginx/nginx.conf   # 本地验证专用配置
+      - frontend_build:/usr/share/nginx/html             # 前端构建产物
+      - uploads:/usr/share/nginx/uploads
+      - ./nginx/logs:/var/log/nginx
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_started
+    healthcheck:
+      test: ["CMD", "wget", "--spider", "-q", "http://localhost/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+    networks:
+      - blog-local
+
+# -------------------- 数据卷 --------------------
+volumes:
+  backend_data:                          # SQLite 数据库文件
+  uploads:                               # 上传文件
+  frontend_build:                        # 前端构建产物
+
+# -------------------- 网络 --------------------
+networks:
+  blog-local:
+    driver: bridge

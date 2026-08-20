@@ -1,0 +1,253 @@
+/* ===========================================================================
+   全局样式 — Anime Blog 二次元风格
+   包含: 基础重置、背景、滚动条、Markdown 排式
+   =========================================================================== */
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --color-hair: #b51d44;
+  --color-skin: #ffe5d4;
+  --color-eyes: #5b3a29;
+  --color-cloth: #3a3a5c;
+  --color-accent: #ff6b9d;
+}
+
+/* ---------- 基础重置 ---------- */
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Noto Sans SC', 'PingFang SC', system-ui, sans-serif;
+  /* 夜空渐变背景 (星空粒子canvas透明叠加其上) */
+  background: linear-gradient(180deg, #060918 0%, #0d1330 45%, #1a1440 100%);
+  background-attachment: fixed;
+  color: #e6e9f5;
+  min-height: 100vh;
+  overflow-x: hidden;
+  cursor: default;
+}
+
+/* 全局链接/按钮鼠标样式 */
+a, button, [role="button"], input[type="submit"], .clickable {
+  cursor: pointer;
+}
+
+/* ---------- 自定义滚动条(夜空系) ---------- */
+::-webkit-scrollbar {
+  width: 8px;
+  height: 8px;
+}
+
+::-webkit-scrollbar-track {
+  background: #0d1330;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #4a4f7a;
+  border-radius: 4px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #ec4889;
+}
+
+/* ---------- 文本选中颜色 ---------- */
+::selection {
+  background: #ec4889;
+  color: #ffffff;
+}
+
+/* ---------- 组件层 ---------- */
+@layer components {
+  /* 卡片容器(圆角 + 阴影 + 半透明) */
+  .card {
+    @apply bg-white/80 backdrop-blur-sm rounded-2xl shadow-card border border-sakura-100
+           transition-all duration-300;
+  }
+  .card:hover {
+    @apply shadow-glow -translate-y-0.5;
+  }
+
+  /* 主按钮(渐变粉) */
+  .btn-primary {
+    @apply px-4 py-2 bg-gradient-to-r from-sakura-400 to-sakura-500
+           text-white rounded-xl font-medium shadow-soft
+           hover:shadow-glow hover:scale-105 transition-all duration-300
+           text-sm sm:text-base;
+  }
+  .btn-primary:active {
+    @apply scale-95;
+  }
+
+  /* 次按钮(描边) */
+  .btn-outline {
+    @apply px-4 py-2 border-2 border-sakura-400 text-sakura-500
+           rounded-xl font-medium hover:bg-sakura-50 transition-all duration-300
+           text-sm sm:text-base;
+  }
+  .btn-outline:active {
+    @apply scale-95;
+  }
+
+  /* 输入框 */
+  .input-anime {
+    @apply w-full px-3 py-2 bg-white/70 border border-sakura-200
+           rounded-xl outline-none focus:border-sakura-400
+           focus:ring-2 focus:ring-sakura-200 transition-all
+           text-sm sm:text-base;
+  }
+  .input-anime:hover {
+    @apply border-sakura-300;
+  }
+
+  /* 标签徽章 */
+  .badge {
+    @apply inline-flex items-center px-2 py-0.5 text-xs font-medium
+           bg-sakura-50 text-sakura-600 rounded-full;
+  }
+
+  /* 表格容器 - 自适应滚动 */
+  .table-responsive {
+    @apply w-full overflow-x-auto;
+  }
+}
+
+/* ---------- Markdown 排式 ---------- */
+.prose-anime {
+  @apply text-gray-700 leading-relaxed;
+}
+
+.prose-anime h1,
+.prose-anime h2,
+.prose-anime h3 {
+  @apply text-sakura-700 font-bold mt-8 mb-4;
+  text-shadow: 0 2px 8px rgba(236, 72, 137, 0.08);
+}
+
+.prose-anime h1 { @apply text-3xl; }
+.prose-anime h2 {
+  @apply text-2xl border-b-2 border-sakura-100 pb-2;
+}
+.prose-anime h3 { @apply text-xl; }
+
+.prose-anime a {
+  @apply text-sakura-500 underline decoration-sakura-200
+         hover:decoration-sakura-500 transition;
+}
+
+.prose-anime code {
+  @apply bg-sakura-50 text-sakura-700 px-2 py-0.5 rounded text-sm font-mono;
+}
+
+.prose-anime pre {
+  @apply bg-gray-900 text-gray-100 rounded-xl p-4 overflow-x-auto my-4;
+}
+
+.prose-anime pre code {
+  @apply bg-transparent text-gray-100 p-0;
+}
+
+.prose-anime blockquote {
+  @apply border-l-4 border-sakura-300 bg-sakura-50/50
+         pl-4 py-2 my-4 italic text-gray-600;
+}
+
+.prose-anime img {
+  @apply rounded-2xl shadow-card mx-auto my-6;
+}
+
+/* 樱花飘落动画 */
+@keyframes sakura-fall {
+  0% {
+    transform: translateY(-10vh) translateX(0) rotate(0deg);
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(100vh) translateX(100px) rotate(360deg);
+    opacity: 0;
+  }
+}
+
+/* ---------- 全局 UI 美化 ---------- */
+
+/* 页面标题渐入 */
+.page-title {
+  animation: fadeInUp 0.6s ease-out;
+}
+
+@keyframes fadeInUp {
+  from {
+    opacity: 0;
+    transform: translateY(16px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* 图片淡入加载 */
+img {
+  animation: imgFadeIn 0.5s ease-out;
+}
+
+@keyframes imgFadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+/* 卡片悬浮边框发光 */
+.card-glow {
+  transition: box-shadow 0.4s ease, border-color 0.4s ease;
+}
+.card-glow:hover {
+  box-shadow: 0 0 24px rgba(236, 72, 137, 0.15), 0 8px 30px rgba(0, 0, 0, 0.06);
+  border-color: rgba(236, 72, 137, 0.3);
+}
+
+/* 状态标签动画 */
+.status-badge {
+  transition: all 0.3s ease;
+}
+.status-badge:hover {
+  transform: scale(1.05);
+  filter: brightness(1.1);
+}
+
+/* 导航链接下划线动画 */
+.nav-link {
+  position: relative;
+  transition: color 0.3s ease;
+}
+.nav-link::after {
+  content: '';
+  position: absolute;
+  bottom: -2px;
+  left: 0;
+  width: 0;
+  height: 2px;
+  background: linear-gradient(90deg, #ec4889, #f472a8);
+  border-radius: 1px;
+  transition: width 0.3s ease;
+}
+.nav-link:hover::after {
+  width: 100%;
+}
+
+/* 表格行悬浮 */
+tr.table-row {
+  transition: background-color 0.2s ease;
+}
+tr.table-row:hover {
+  background-color: rgba(236, 72, 137, 0.04);
+}
+
+/* 全局过渡 */
+* {
+  transition: background-color 0.2s ease, border-color 0.2s ease;
+}

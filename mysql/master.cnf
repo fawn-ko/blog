@@ -1,0 +1,24 @@
+# ===========================================================================
+# MySQL 主库复制配置(生产环境)
+# 文件路径: /etc/mysql/conf.d/replica.cnf
+# ===========================================================================
+
+[mysqld]
+# ---------- 主库标识 ----------
+server-id       = 1                       # 唯一ID(主库为1)
+log_bin         = mysql-bin               # 开启二进制日志
+binlog_format   = ROW                     # 行级复制(最可靠)
+
+# ---------- 复制设置 ----------
+binlog_do_db    = anime_blog              # 只复制博客数据库
+# binlog_ignore_db = mysql                # 忽略的系统库
+
+# ---------- 半同步复制(需安装插件) ----------
+# 至少1个从库确认后才提交事务,保证数据不丢失
+# plugin_load = "rpl_semi_sync_master=semisync_master.so"
+# rpl_semi_sync_master_enabled = 1
+# rpl_semi_sync_master_timeout = 3000     # 3秒超时降级为异步
+
+# ---------- GTID 全局事务标识 ----------
+gtid_mode       = ON                      # 开启 GTID(简化复制管理)
+enforce_gtid_consistency = ON

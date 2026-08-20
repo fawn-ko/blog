@@ -1,0 +1,41 @@
+# ===========================================================================
+# FastAPI 后端依赖 — Anime Blog
+# 安装: pip install -r requirements.txt
+# 更新日期: 2026-08-10 全量升级到最新稳定版
+# ===========================================================================
+
+# ---------- Web 框架 ----------
+fastapi==0.141.1                  # 高性能异步 Web 框架
+uvicorn[standard]==0.52.1        # ASGI 服务器(含 uvloop/httptools 加速)
+python-multipart==0.0.32          # 表单/文件上传解析
+
+# ---------- 数据库 ----------
+sqlalchemy[asyncio]==2.0.51      # ORM 框架(异步支持)
+aiomysql==0.3.2                  # MySQL 异步驱动
+alembic==1.19.0                  # 数据库迁移工具
+pymysql==1.2.0                   # MySQL 同步驱动(迁移用)
+
+# ---------- Redis ----------
+redis==8.1.0                     # Redis 异步客户端(hiredis 加速)
+
+# ---------- 认证与安全 ----------
+# 【迁移说明】python-jose 已停止维护,迁移到 PyJWT(官方维护,更安全)
+pyjwt==2.13.0                    # JWT 编解码(替代 python-jose)
+# 【迁移说明】passlib 已停止维护且与 bcrypt 5.x 不兼容,改为直接使用 bcrypt
+bcrypt==4.3.0                    # 密码哈希(直接调用,不再经过 passlib)
+
+# ---------- 数据校验 ----------
+pydantic==2.13.4                  # 数据模型校验
+pydantic-settings==2.15.0         # 环境变量配置管理
+email-validator==2.3.0           # 邮箱校验
+
+# ---------- 工具库 ----------
+python-dotenv==1.2.2             # .env 文件加载
+httpx==0.28.1                    # 异步 HTTP 客户端(调用外部API)
+pillow==12.3.0                   # 图片处理(缩略图/压缩)
+python-slugify==8.0.4            # 生成 URL slug
+markdown==3.10.3                  # Markdown 渲染
+bleach==6.4.0                    # HTML 净化(防 XSS)
+
+# ---------- 日志与监控 ----------
+loguru==0.7.3                    # 友好的日志库
